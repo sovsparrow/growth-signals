@@ -1,0 +1,17 @@
+cubes:
+  - name: brands
+    sql_table: platform.brands
+    description: One row per brand on the platform, with its currency and timezone.
+    dimensions:
+      - name: brand_id
+        sql: brand_id
+        type: string
+        primary_key: true
+        public: true
+      - name: display_name
+        sql: display_name
+        type: string
+      - name: currency
+        sql: currency
+        type: string
+        description: ISO 4217 code of every money measure for this brand.

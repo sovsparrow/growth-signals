@@ -1,0 +1,28 @@
+views:
+  - name: growth
+    description: >-
+      The one place dashboards and agents read from. Orders with the buyer's labels and the
+      brand's currency. Money is in the brand's currency, so group or filter by brand.
+    cubes:
+      - join_path: orders
+        includes:
+          - brand_id
+          - channel
+          - ordered_at
+          - completed_orders
+          - net_revenue
+          - gross_revenue
+          - discount_amount
+          - discount_rate
+          - average_order_value
+          - buyers
+      - join_path: orders.customers
+        prefix: true
+        includes:
+          - churn_risk
+          - high_ltv_potential
+          - discount_sensitivity
+      - join_path: orders.brands
+        prefix: true
+        includes:
+          - currency

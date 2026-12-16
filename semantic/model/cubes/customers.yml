@@ -1,0 +1,64 @@
+cubes:
+  - name: customers
+    sql_table: signals.customer_labels
+    description: >-
+      One row per customer per brand with today's labels. Scores are deterministic rules;
+      churn_probability is calibrated on past snapshots (see signals.label_calibration).
+
+    joins:
+      - name: brands
+        relationship: many_to_one
+        sql: "{CUBE}.brand_id = {brands}.brand_id"
+
+    dimensions:
+      - name: key
+        sql: "concat({CUBE}.brand_id, '|', {CUBE}.customer_id)"
+        type: string
+        primary_key: true
+        public: false
+      - name: brand_id
+        sql: brand_id
+        type: string
+      - name: customer_id
+        sql: customer_id
+        type: string
+      - name: churn_risk
+        sql: churn_risk
+        type: string
+        description: >-
+          low, medium or high. Days since last order divided by the customer's usual gap:
+          below 1 is low, from 1 medium, from 2 high.
+      - name: high_ltv_potential
+        sql: "{CUBE}.high_ltv_potential = 1"
+        type: boolean
+        description: Top 10% of the brand by expected spend over the next 180 days.
+      - name: discount_sensitivity
+        sql: discount_sensitivity
+        type: string
+        description: >-
+          low, medium or high tercile of the share of spend given back as discount. Null when
+          the brand has no discount data, which is not the same as low.
+      - name: churn_probability
+        sql: churn_probability
+        type: number
+        description: Observed share of the customer's band with no order in the next 90 days.
+      - name: scored_at
+        sql: scored_at
+        type: time
+
+    measures:
+      - name: count
+        type: count
+        description: Customers.
+      - name: high_ltv_customers
+        type: count
+        filters:
+          - sql: "{CUBE}.high_ltv_potential = 1"
+      - name: expected_churners
+        sql: churn_probability
+        type: sum
+        description: Sum of calibrated churn probabilities, the expected number of customers lost.
+      - name: average_churn_probability
+        sql: churn_probability
+        type: avg
+        format: percent

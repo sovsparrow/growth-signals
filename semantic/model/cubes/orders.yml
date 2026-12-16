@@ -1,0 +1,90 @@
+cubes:
+  - name: orders
+    sql_table: canonical.orders
+    description: >-
+      One row per order, every brand, from the canonical schema. Money is in the brand's own
+      currency (brands.currency): never add revenue across brands, always group or filter
+      by brand_id.
+
+    joins:
+      - name: customers
+        relationship: many_to_one
+        sql: "{CUBE}.brand_id = {customers}.brand_id AND {CUBE}.customer_id = {customers}.customer_id"
+      - name: brands
+        relationship: many_to_one
+        sql: "{CUBE}.brand_id = {brands}.brand_id"
+
+    dimensions:
+      - name: key
+        sql: "concat({CUBE}.brand_id, '|', {CUBE}.order_id)"
+        type: string
+        primary_key: true
+        public: false
+      - name: brand_id
+        sql: brand_id
+        type: string
+      - name: order_id
+        sql: order_id
+        type: string
+      - name: customer_id
+        sql: customer_id
+        type: string
+        description: Null for guest orders.
+      - name: status
+        sql: status
+        type: string
+        description: completed or cancelled.
+      - name: channel
+        sql: channel
+        type: string
+        description: online, store or marketplace.
+      - name: ordered_at
+        sql: ordered_at
+        type: time
+        description: UTC.
+
+    measures:
+      - name: completed_orders
+        type: count
+        filters:
+          - sql: "{CUBE}.status = 'completed'"
+        description: Orders that were not cancelled.
+      - name: net_revenue
+        sql: net_amount
+        type: sum
+        format: currency
+        filters:
+          - sql: "{CUBE}.status = 'completed'"
+        description: >-
+          What customers paid on completed orders: shelf price minus discounts plus shipping.
+          Refunds are not subtracted; see refunds in canonical. In the brand's currency.
+      - name: gross_revenue
+        sql: gross_amount
+        type: sum
+        format: currency
+        filters:
+          - sql: "{CUBE}.status = 'completed'"
+        description: Completed orders at shelf price, before discounts and without shipping.
+      - name: discount_amount
+        sql: discount_amount
+        type: sum
+        format: currency
+        filters:
+          - sql: "{CUBE}.status = 'completed'"
+        description: All discounts given on completed orders, as a positive amount.
+      - name: discount_rate
+        sql: "{discount_amount} / nullIf({gross_revenue}, 0)"
+        type: number
+        format: percent
+        description: Share of shelf-price value given back as discount.
+      - name: average_order_value
+        sql: "{net_revenue} / nullIf({completed_orders}, 0)"
+        type: number
+        format: currency
+        description: Net revenue per completed order.
+      - name: buyers
+        sql: customer_id
+        type: count_distinct
+        filters:
+          - sql: "{CUBE}.status = 'completed' AND {CUBE}.customer_id IS NOT NULL"
+        description: Distinct known customers with a completed order. Guests are not counted.

@@ -1,0 +1,45 @@
+cubes:
+  - name: detections
+    sql_table: signals.detections
+    description: >-
+      Detections raised today: early_churn_signal, unnecessary_discounting, value_leakage.
+      One row per customer and detection, with the money at stake and the evidence as text.
+
+    joins:
+      - name: customers
+        relationship: many_to_one
+        sql: "{CUBE}.brand_id = {customers}.brand_id AND {CUBE}.customer_id = {customers}.customer_id"
+
+    dimensions:
+      - name: key
+        sql: "concat({CUBE}.brand_id, '|', {CUBE}.detection, '|', {CUBE}.customer_id)"
+        type: string
+        primary_key: true
+        public: false
+      - name: brand_id
+        sql: brand_id
+        type: string
+      - name: customer_id
+        sql: customer_id
+        type: string
+      - name: detection
+        sql: detection
+        type: string
+      - name: evidence
+        sql: evidence
+        type: string
+      - name: detected_at
+        sql: detected_at
+        type: time
+
+    measures:
+      - name: count
+        type: count
+      - name: amount_at_stake
+        sql: amount_at_stake
+        type: sum
+        format: currency
+        description: >-
+          Money behind the detection, in the brand's currency. early_churn_signal: last year's
+          spend. unnecessary_discounting: discount given in the last 90 days.
+          value_leakage: refunds in the last year.
