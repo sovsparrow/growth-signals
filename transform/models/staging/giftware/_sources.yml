@@ -1,0 +1,6 @@
+version: 2
+sources:
+  - name: raw_giftware
+    description: UCI Online Retail II, landed as delivered by the ingest group.
+    tables:
+      - name: invoice_lines

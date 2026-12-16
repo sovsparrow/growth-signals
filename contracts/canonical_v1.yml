@@ -1,0 +1,108 @@
+# Canonical schema, version 1.
+#
+# This is the shared model every brand is mapped into. Feature, label and detection code
+# reads only these tables, so it runs unchanged on every brand. A brand is "onboarded" when
+# its mapping passes tests/contract/test_canonical_contract.py.
+#
+# Rules that apply to every table:
+#   - One ClickHouse database: `canonical`. Every table has a brand_id column.
+#   - Keys are strings, even when the source uses numbers. Never "13085.0".
+#   - Timestamps are UTC. The brand's source timezone lives in platform.brands.
+#   - Money is in the brand's currency (platform.brands.currency), as Decimal.
+#     Amounts are positive. A refund is a positive amount in the refunds table,
+#     not a negative order.
+#   - Nothing is dropped silently. Rows that do not fit go to a quarantine table
+#     in staging with a reason, and the count is checked.
+#
+# Logical types and their ClickHouse types:
+#   string    -> String            timestamp -> DateTime64(3, 'UTC')
+#   integer   -> Int64             money     -> Decimal(18, 4)
+#   boolean   -> Bool              nullable: true wraps the type in Nullable(...)
+
+version: 1
+
+tables:
+  customers:
+    grain: One row per person known to the brand.
+    primary_key: [brand_id, customer_id]
+    columns:
+      brand_id: {type: string}
+      customer_id:
+        type: string
+        description: >-
+          Stable id for one person within one brand. Usually the source's customer id.
+          When the source gives one person several ids, this is the resolved id
+          (identity resolution) and the source ids are kept in staging.
+      first_order_at: {type: timestamp, nullable: true}
+      country: {type: string, nullable: true}
+
+  orders:
+    grain: >-
+      One row per completed or cancelled order (an invoice, a basket, a checkout).
+      Cancelled orders stay in the table with status = 'cancelled'.
+    primary_key: [brand_id, order_id]
+    columns:
+      brand_id: {type: string}
+      order_id: {type: string}
+      customer_id:
+        type: string
+        nullable: true
+        description: Null for guest orders (no customer record). Never joined to customers as 'unknown'.
+      ordered_at: {type: timestamp}
+      status: {type: string, accepted_values: [completed, cancelled]}
+      channel: {type: string, nullable: true, description: "online, store, marketplace, or null if unknown"}
+      store_id: {type: string, nullable: true}
+      gross_amount:
+        type: money
+        description: Sum of product lines at the price before any discount.
+      discount_amount:
+        type: money
+        description: All discounts on the order, as a positive number (markdowns, coupons, order-level discounts).
+      shipping_amount: {type: money}
+      net_amount:
+        type: money
+        description: gross_amount - discount_amount + shipping_amount. What the customer paid.
+      item_count: {type: integer, description: Sum of quantity over product lines.}
+
+  order_lines:
+    grain: One row per line of an order.
+    primary_key: [brand_id, order_id, line_id]
+    columns:
+      brand_id: {type: string}
+      order_id: {type: string}
+      line_id: {type: string, description: Unique within the order. Use the source line number if there is one.}
+      product_id: {type: string, nullable: true}
+      line_type:
+        type: string
+        accepted_values: [product, shipping, discount, fee, adjustment, gift_card, test]
+        description: >-
+          Only 'product' lines count as items bought. Shipping and discount lines feed the order
+          totals. Fees, adjustments, gift cards and test lines are kept for reconciliation
+          but never count as customer spend.
+      quantity: {type: integer}
+      unit_price: {type: money, description: Price per unit before discount.}
+      discount_amount: {type: money, description: Discount on this line, positive.}
+      net_amount: {type: money, description: quantity * unit_price - discount_amount.}
+
+  refunds:
+    grain: One row per refund or credit note.
+    primary_key: [brand_id, refund_id]
+    columns:
+      brand_id: {type: string}
+      refund_id: {type: string}
+      order_id:
+        type: string
+        nullable: true
+        description: The original order, when the source links it. Many sources do not.
+      customer_id: {type: string, nullable: true}
+      refunded_at: {type: timestamp}
+      amount: {type: money, description: Positive.}
+
+  products:
+    grain: One row per product the brand sells.
+    primary_key: [brand_id, product_id]
+    columns:
+      brand_id: {type: string}
+      product_id: {type: string}
+      name: {type: string, nullable: true, description: The most recent name the source used.}
+      category: {type: string, nullable: true}

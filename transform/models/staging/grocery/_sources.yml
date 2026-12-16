@@ -1,0 +1,12 @@
+version: 2
+sources:
+  - name: raw_grocery
+    description: dunnhumby The Complete Journey, landed as delivered by the ingest group.
+    tables:
+      - name: transactions
+      - name: households
+      - name: products
+      - name: campaigns
+      - name: campaign_households
+      - name: coupons
+      - name: coupon_redemptions

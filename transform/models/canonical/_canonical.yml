@@ -1,0 +1,32 @@
+version: 2
+models:
+  - name: orders
+    description: One row per order across all brands. Contract canonical_v1.
+    columns:
+      - name: status
+        data_tests:
+          - accepted_values: {arguments: {values: [completed, cancelled]}}
+      - name: brand_id
+        data_tests:
+          - relationships: {arguments: {to: ref('brands'), field: brand_id}}
+    data_tests:
+      - unique_key: {arguments: {columns: [brand_id, order_id]}}
+  - name: order_lines
+    columns:
+      - name: line_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [product, shipping, discount, fee, adjustment, gift_card, test]}
+    data_tests:
+      - unique_key: {arguments: {columns: [brand_id, order_id, line_id]}}
+  - name: customers
+    data_tests:
+      - unique_key: {arguments: {columns: [brand_id, customer_id]}}
+  - name: refunds
+    data_tests:
+      - unique_key: {arguments: {columns: [brand_id, refund_id]}}
+  - name: products
+    data_tests:
+      - unique_key: {arguments: {columns: [brand_id, product_id]}}
+  - name: quarantine
+    description: Rows held back from canonical, with a reason per row.

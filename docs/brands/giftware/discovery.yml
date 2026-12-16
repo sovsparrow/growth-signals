@@ -1,0 +1,33 @@
+# Data discovery report for the giftware export (UCI Online Retail II).
+# Every number here is re-checked against the source file by
+# tests/data/test_giftware_discovery.py, so the report cannot drift from the data.
+# What each finding means for the mapping is in docs/brands/giftware/source_map.md.
+
+sheets: ["Year 2009-2010", "Year 2010-2011"]
+rows_total: 1067371
+
+# The later sheet repeats the first nine days of December 2010.
+overlap_first_day: 2010-12-01
+overlap_last_day: 2010-12-09
+overlap_rows: 22523
+
+# Rows identical in every column inside one sheet.
+duplicate_rows_within_sheet: 12133
+
+# Guest checkouts: no customer id. 22.8% of rows.
+lines_without_customer: 243007
+
+# Credit notes are separate invoices starting with C. They do not say which invoice they cancel.
+cancellation_invoices: 8292
+other_invoice_prefixes: ["A"]   # A = "Adjust bad debt", accounting entries, not sales
+
+customers: 5942
+repeat_customer_share: 0.724
+
+# The same stock code under several names over time.
+codes_with_many_descriptions: 1232
+
+# Stock codes that are not goods.
+non_product_codes: [POST, DOT, C2, C3, M, m, D, S, B, BANK CHARGES, AMAZONFEE, CRUK, ADJUST, ADJUST2,
+                    TEST001, TEST002, GIFT, gift_0001_10, gift_0001_20, gift_0001_30, gift_0001_40,
+                    gift_0001_50, gift_0001_60, gift_0001_70, gift_0001_80, gift_0001_90]
