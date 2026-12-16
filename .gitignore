@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+
+# datasets are downloaded, never committed (see README: Data and licenses)
+/data/
+
+# dbt
+transform/target/
+transform/logs/
+transform/dbt_packages/
+transform/.user.yml
+
+# dagster
+.dagster_home/
+.dg/
+tmp*/
+
+# local editor and agent settings
+.claude/

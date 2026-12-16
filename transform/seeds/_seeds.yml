@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: brands
+    description: >-
+      One row per brand (customer) on the platform. Brand-level settings that code reads
+      instead of hard-coding: currency, timezone, where the data comes from.
+      timezone_stated_by_source = false means the timezone is our assumption. grocery has
+      no dates at all (only day numbers), so its timezone is UTC by convention.
+    config:
+      column_types:
+        timezone_stated_by_source: Bool
+    columns:
+      - name: brand_id
+        description: Short stable id used as a column in every canonical table.
+        data_tests: [unique, not_null]
+      - name: currency
+        description: ISO 4217 code of all money columns for this brand. grocery is assumed USD (US retailer).
+      - name: timezone
+        description: IANA timezone the source timestamps are in. Canonical timestamps are UTC.
+      - name: timezone_stated_by_source
+        description: false means the timezone is our assumption, not something the brand told us.

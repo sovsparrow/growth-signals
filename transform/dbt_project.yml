@@ -1,0 +1,41 @@
+name: growth_signals
+version: "1.0.0"
+config-version: 2
+profile: growth_signals
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+# One ClickHouse database per layer. See macros/generate_schema_name.sql.
+seeds:
+  growth_signals:
+    +schema: platform
+
+models:
+  growth_signals:
+    staging:
+      +schema: staging
+      +materialized: view
+    canonical:
+      +schema: canonical
+      +materialized: table
+    features:
+      +schema: features
+      +materialized: table
+    labels:
+      +schema: signals
+      +materialized: table
+    detections:
+      +schema: signals
+      +materialized: table
+    activation:
+      +schema: signals
+      +materialized: table
+
+vars:
+  # dunnhumby gives day numbers, not dates. Day 1 is pinned here so dates read naturally.
+  grocery_day_one: "2020-01-06"
+  # Brands mapped into canonical. Each needs <brand>__<table> models in models/staging/<brand>/.
+  brands: ["giftware", "grocery", "marketplace"]

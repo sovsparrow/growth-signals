@@ -1,0 +1,4 @@
+brand_id,display_name,source_dataset,source_kind,currency,timezone,timezone_stated_by_source,license
+giftware,UK online gift wholesaler,UCI Online Retail II,excel_export,GBP,Europe/London,false,CC BY 4.0
+grocery,Grocery loyalty-card households,dunnhumby The Complete Journey,csv_dump,USD,UTC,false,ODbL 1.0 + DbCL 1.0
+marketplace,Brazilian online marketplace,Olist Brazilian E-Commerce,csv_tables,BRL,America/Sao_Paulo,false,CC BY-NC-SA 4.0
