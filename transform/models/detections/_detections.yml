@@ -1,0 +1,11 @@
+version: 2
+models:
+  - name: detections
+    description: Per-customer detections raised today, with money at stake and evidence.
+    data_tests:
+      - unique_key: {arguments: {columns: [brand_id, detection, customer_id]}}
+    columns:
+      - name: detection
+        data_tests:
+          - accepted_values:
+              arguments: {values: [early_churn_signal, unnecessary_discounting, value_leakage]}
